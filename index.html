@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CMU Medical Entrance Examination</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+        }
+        .font-serif {
+            font-family: 'Times New Roman', Times, serif;
+        }
+        /* Custom Scrollbar for Passage */
+        .passage-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .passage-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        .passage-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .passage-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICONS (Inline SVGs for standalone reliability) ---
+        const IconClock = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+        const IconAlertCircle = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>;
+        const IconCheckCircle = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+        const IconFileText = ({ size = 24 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>;
+        const IconChevronRight = ({ size = 24 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>;
+        const IconActivity = ({ size = 24 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>;
+        const IconBrain = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>;
+        const IconShield = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
+        const IconDownload = ({ size = 24 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
+
+        // --- DATASET & CONFIGURATION ---
+
+        const TOTAL_exam_TIME_MINUTES = 60;
+
+        const SECTIONS = {
+            A: { title: "Section A: Grammar & Vocabulary", color: "text-blue-700" },
+            B: { title: "Section B: Reading Comprehension", color: "text-emerald-700" },
+            C: { title: "Section C: Hedging & Tone Analysis", color: "text-purple-700" },
+            D: { title: "Section D: Medical Idioms & Communication", color: "text-amber-700" }
+        };
+
+        // Mock visual data for Reading Section
+        const VISUALS = {
+            CRISPR: (
+                <div className="my-4 p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
+                <h4 className="text-center font-bold text-gray-700 mb-2 font-serif">Figure 1: Gene Editing Efficiency</h4>
+                <div className="flex items-end justify-center space-x-8 h-32">
+                    <div className="flex flex-col items-center">
+                    <div className="w-12 bg-gray-300 h-16 rounded-t relative group"><span className="absolute -top-6 text-xs w-full text-center">45%</span></div>
+                    <span className="text-xs mt-1">Zinc Finger</span>
+                    </div>
+                    <div className="flex flex-col items-center">
+                    <div className="w-12 bg-gray-400 h-20 rounded-t relative"><span className="absolute -top-6 text-xs w-full text-center">60%</span></div>
+                    <span className="text-xs mt-1">TALENs</span>
+                    </div>
+                    <div className="flex flex-col items-center">
+                    <div className="w-12 bg-emerald-500 h-28 rounded-t relative"><span className="absolute -top-6 text-xs w-full text-center">85%</span></div>
+                    <span className="text-xs mt-1 font-bold">CRISPR-Cas9</span>
+                    </div>
+                </div>
+                </div>
+            ),
+            VACCINE: (
+                <div className="my-4 p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
+                <h4 className="text-center font-bold text-gray-700 mb-2 font-serif">Figure 2: Antibody Titer Decay</h4>
+                <div className="relative h-32 w-full border-l border-b border-gray-400">
+                    <svg className="absolute inset-0 h-full w-full overflow-visible">
+                    <path d="M0,10 Q50,0 100,50 T300,100" fill="none" stroke="#2563eb" strokeWidth="3" />
+                    <text x="0" y="140" className="text-xs">Month 0</text>
+                    <text x="140" y="140" className="text-xs">Month 3</text>
+                    <text x="280" y="140" className="text-xs">Month 6</text>
+                    </svg>
+                </div>
+                <p className="text-xs text-center text-gray-500 mt-6">Time Post-Vaccination</p>
+                </div>
+            ),
+            SLEEP: (
+                <div className="my-4 p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
+                <h4 className="text-center font-bold text-gray-700 mb-2 font-serif">Table 1: Caffeine & Sleep Onset</h4>
+                <table className="w-full text-xs text-left">
+                    <thead className="bg-gray-100 font-bold">
+                    <tr>
+                        <th className="p-1">Time of Intake</th>
+                        <th className="p-1">Avg Delay (min)</th>
+                        <th className="p-1">P-Value</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr className="border-b">
+                        <td className="p-1">Morning (8 AM)</td>
+                        <td className="p-1">5 ± 2</td>
+                        <td className="p-1">ns</td>
+                    </tr>
+                    <tr className="border-b">
+                        <td className="p-1">Afternoon (2 PM)</td>
+                        <td className="p-1">40 ± 15</td>
+                        <td className="p-1">&lt;0.01</td>
+                    </tr>
+                    <tr className="border-b bg-amber-50">
+                        <td className="p-1 font-bold">Evening (8 PM)</td>
+                        <td className="p-1 font-bold">85 ± 20</td>
+                        <td className="p-1 font-bold">&lt;0.001</td>
+                    </tr>
+                    </tbody>
+                </table>
+                </div>
+            )
+        };
+
+        const createQ = (id, section, type, text, options, answer, time, passageId = null) => ({
+            id, section, type, text, options, answer, time, passageId
+        });
+
+        const PASSAGES = {
+            P1: {
+                title: "CRISPR Technology & Therapeutic Applications",
+                content: `CRISPR-Cas9 gene-editing technology has emerged as a potentially revolutionary tool in biomedicine, though its clinical application remains in early stages. Initial studies suggest that CRISPR may correct pathogenic mutations with greater precision than earlier techniques, yet researchers caution that off-target effects could possibly undermine therapeutic benefits (Ma et al., 2024). While preclinical trials have demonstrated promising results in animal models, the technology's safety profile in humans is still being evaluated.\n\nRecent evidence indicates that base-editing variants of CRISPR might reduce unintended genetic modifications. However, it is uncertain whether these improvements will translate to long-term clinical efficacy. Dr. Sarah Chen notes that "the approach probably represents a significant advancement, but we must await Phase II trial results before drawing definitive conclusions." Approximately 60% of ongoing trials focus on monogenic disorders, which presumably present fewer complications than polygenic conditions.`,
+                visual: VISUALS.CRISPR
+            },
+            P2: {
+                title: "Vaccine Efficacy & Immune Response",
+                content: `The recent mRNA vaccine platform has demonstrated substantial efficacy against viral pathogens, though questions remain about duration of protection. Clinical data indicate that neutralizing antibodies peak approximately four weeks post-vaccination, then gradually decline over subsequent months. This observation has led to concerns that booster doses may be required to maintain immunity, particularly in elderly populations.\n\nResearchers have noted that cellular immunity, mediated by T-cells, probably provides longer-lasting protection than antibody responses alone. Studies suggest that memory T-cells can recognize viral variants with mutations in the spike protein, which allegedly explains why vaccinated individuals generally experience milder symptoms during breakthrough infections. However, it remains uncertain whether variant-specific boosters will be necessary as the virus continues to evolve.\n\nPublic health officials emphasize that while breakthrough infections occur, vaccination substantially reduces hospitalization risk. The evidence appears to corroborate this claim, with unvaccinated individuals accounting for the majority of severe cases in recent outbreak analyses.`,
+                visual: VISUALS.VACCINE
+            },
+            P3: {
+                title: "Sleep Hygiene & Cognitive Performance",
+                content: `Sleep hygiene practices have been extensively studied as non-pharmacological interventions for cognitive enhancement. Research indicates that maintaining consistent sleep-wake cycles correlates with improved attention and memory consolidation. However, the evidence remains equivocal regarding optimal sleep duration, with some studies suggesting that individual variability may be more significant than previously assumed.\n\nCaffeine consumption, particularly after 2 PM, appears to negatively impact sleep quality for most individuals. One study demonstrated that even moderate afternoon caffeine intake can delay sleep onset by approximately 40 minutes, though the effect size varies considerably among participants. It is important to note that these findings probably don't apply equally to habitual caffeine users, who may have developed tolerance.\n\nThe relationship between screen exposure and melatonin suppression has been repeatedly documented, yet long-term cognitive consequences remain speculative. While short-term data suggest impaired next-day performance following evening screen use, definitive conclusions about chronic exposure require further longitudinal investigation.`,
+                visual: VISUALS.SLEEP
+            }
+        };
+
+        const QUESTIONS = [
+            // --- SECTION A: Grammar & Vocabulary ---
+            createQ(1, "A", "Vocab", "The researcher was cautious, stating only that the data appeared to _______ the hypothesis rather than prove it conclusively.", ["allege", "substantiate", "suggest", "report"], "suggest", 45),
+            createQ(2, "A", "Vocab", "Multiple clinical trials have failed to _______ the preliminary findings from the 2018 study.", ["corroborate", "imply", "purportedly", "speculate"], "corroborate", 45),
+            createQ(3, "A", "Vocab", "The phenomenon was _______ observed in approximately 30% of the cohort, though the mechanism remains unclear.", ["allegedly", "tentatively", "conclusively", "definitively"], "tentatively", 45),
+            createQ(4, "A", "Vocab", "The study's conclusions are _______ by recent meta-analyses, strengthening the evidence base.", ["supposedly", "seemingly", "substantiated", "purportedly"], "substantiated", 45),
+            createQ(5, "A", "Vocab", "While the theory is intriguing, empirical data has yet to _______ its central claims.", ["verify", "imply", "indicate", "suggest"], "verify", 45),
+            
+            createQ(6, "A", "Modal Verbs", "\"Future research _______ clarify the long-term effects of this intervention,\" the authors noted cautiously.", ["will certainly", "may", "must", "definitely will"], "may", 45),
+            createQ(7, "A", "Modal Verbs", "The new pharmaceutical compound _______ cause adverse reactions in patients with liver impairment.", ["will", "might", "shall", "has to"], "might", 45),
+            createQ(8, "A", "Modal Verbs", "It is _______ that these results represent a definitive breakthrough in oncology.", ["probable", "uncertain", "certainly", "presumably"], "uncertain", 45),
+            createQ(9, "A", "Modal Verbs", "The pathogen _______ survive on surfaces for up to 72 hours, though surface transmission remains unproven.", ["can", "probably will", "definitely will", "must"], "can", 45),
+            createQ(10, "A", "Modal Verbs", "The researcher _______ to have identified a novel receptor, though peer review is pending.", ["certainly has", "might", "claims", "will"], "claims", 45),
+
+            createQ(11, "A", "Idioms", "After the successful surgery, the patient received a _______ and was discharged within 48 hours.", ["clean bill of health", "second wind", "bitter pill to swallow", "gut feeling"], "clean bill of health", 45),
+            createQ(12, "A", "Idioms", "The junior doctor was _______ when called to manage the complex trauma case independently.", ["on the mend", "out of her depth", "on the back burner", "under the weather"], "out of her depth", 45),
+            createQ(13, "A", "Idioms", "Despite initial complications, the elderly patient is now _______ and making excellent progress.", ["at death's door", "back on his feet", "going under the knife", "taking to his bed"], "back on his feet", 45),
+            createQ(14, "A", "Idioms", "The consultant had a _______ that the diagnosis wasn't as straightforward as the tests suggested.", ["bitter pill to swallow", "clean bill of health", "gut feeling", "second wind"], "gut feeling", 45),
+            createQ(15, "A", "Idioms", "For patients with chronic conditions, managing expectations is often _______.", ["a bitter pill to swallow", "on the mend", "just what the doctor ordered", "under the weather"], "a bitter pill to swallow", 45),
+
+            // --- SECTION B: Reading (Passage 1) ---
+            createQ(16, "B", "Reading", "CRISPR technology has been definitively proven to be safer than all previous gene-editing techniques.", ["True", "False", "Not Given"], "False", 60, "P1"),
+            createQ(17, "B", "Reading", "The passage states that off-target effects may reduce therapeutic benefits.", ["True", "False", "Not Given"], "True", 60, "P1"),
+            createQ(18, "B", "Reading", "Phase II trial results have already confirmed CRISPR's long-term efficacy.", ["True", "False", "Not Given"], "False", 60, "P1"),
+            createQ(19, "B", "Reading", "Most current trials target conditions caused by single gene mutations.", ["True", "False", "Not Given"], "True", 60, "P1"),
+            createQ(20, "B", "Reading", "Dr. Chen expresses absolute certainty about CRISPR's clinical potential.", ["True", "False", "Not Given"], "False", 60, "P1"),
+            createQ(21, "B", "Reading", "Polygenic conditions are mentioned as being more complex to treat than monogenic disorders.", ["True", "False", "Not Given"], "True", 60, "P1"),
+            createQ(22, "B", "Reading", "The passage mentions specific success rates from human clinical trials.", ["True", "False", "Not Given"], "False", 60, "P1"),
+            createQ(23, "B", "Reading", "Base-editing variants have been shown to completely eliminate unintended genetic modifications.", ["True", "False", "Not Given"], "False", 60, "P1"),
+            createQ(24, "B", "Reading", "Approximately 40% of trials focus on disorders other than monogenic conditions.", ["True", "False", "Not Given"], "True", 60, "P1"),
+            createQ(25, "B", "Reading", "The author cites evidence from peer-reviewed publications published after 2023.", ["True", "False", "Not Given"], "True", 60, "P1"),
+
+            // --- SECTION B: Reading (Passage 2) ---
+            createQ(26, "B", "Reading", "According to the passage, neutralizing antibodies:", ["Remain stable for years post-vaccination", "Peak at four weeks and then decline", "Provide better protection than T-cells", "Are unaffected by aging"], "Peak at four weeks and then decline", 60, "P2"),
+            createQ(27, "B", "Reading", "The word \"allegedly\" in paragraph 2 indicates that:", ["The explanation is definitively proven", "The mechanism is widely accepted without question", "The claim requires cautious interpretation", "The research has been discredited"], "The claim requires cautious interpretation", 60, "P2"),
+            createQ(28, "B", "Reading", "The author's attitude toward variant-specific boosters is:", ["Entirely optimistic", "Skeptical and dismissive", "Cautiously uncertain", "Completely unconcerned"], "Cautiously uncertain", 60, "P2"),
+            createQ(29, "B", "Reading", "Which hedging device is used to express the probable role of T-cells?", ["substantially", "probably", "allegedly", "generally"], "probably", 60, "P2"),
+            createQ(30, "B", "Reading", "The passage suggests that elderly populations:", ["Develop stronger antibody responses", "Require boosters to maintain immunity", "Are unaffected by declining antibodies", "Have superior T-cell memory"], "Require boosters to maintain immunity", 60, "P2"),
+            createQ(31, "B", "Reading", "Memory T-cells recognize viral variants via:", ["Spike protein mutations", "RNA replication", "Antibody binding", "Capsid breakdown"], "Spike protein mutations", 60, "P2"), 
+            createQ(32, "B", "Reading", "Breakthrough infections in vaccinated individuals are generally:", ["More severe", "Milder", "Asymptomatic", "Fatal"], "Milder", 60, "P2"),
+            createQ(33, "B", "Reading", "Who emphasizes the reduction in hospitalization risk?", ["Immunologists", "Public health officials", "General practitioners", "Pharmacists"], "Public health officials", 60, "P2"),
+            createQ(34, "B", "Reading", "Severe cases are mostly found in:", ["The elderly", "Vaccinated individuals", "Unvaccinated individuals", "Children"], "Unvaccinated individuals", 60, "P2"),
+            createQ(35, "B", "Reading", "Cellular immunity is mediated by:", ["B-cells", "T-cells", "Macrophages", "Neutrophils"], "T-cells", 60, "P2"),
+
+            // --- SECTION B: Reading (Passage 3) ---
+            createQ(36, "B", "Reading", "The passage confirms that eight hours of sleep is optimal for all adults.", ["True", "False", "Not Given"], "False", 60, "P3"),
+            createQ(37, "B", "Reading", "Caffeine after 2 PM consistently delays sleep onset by exactly 40 minutes in all individuals.", ["True", "False", "Not Given"], "False", 60, "P3"),
+            createQ(38, "B", "Reading", "The author uses \"equivocal\" to indicate uncertainty about sleep duration recommendations.", ["True", "False", "Not Given"], "True", 60, "P3"),
+            createQ(39, "B", "Reading", "Habitual caffeine users may experience different effects than occasional users.", ["True", "False", "Not Given"], "True", 60, "P3"),
+            createQ(40, "B", "Reading", "The tone toward screen exposure research is:", ["Dismissive and critical", "Objective and cautiously speculative", "Completely convinced", "Uninterested"], "Objective and cautiously speculative", 60, "P3"),
+            createQ(41, "B", "Reading", "Which phrase demonstrates the strongest hedging?", ["has been extensively studied", "probably don't apply equally", "has been repeatedly documented", "correlates with improved attention"], "probably don't apply equally", 60, "P3"),
+            createQ(42, "B", "Reading", "The passage states that longitudinal studies have proven long-term cognitive damage from screens.", ["True", "False", "Not Given"], "False", 60, "P3"),
+            createQ(43, "B", "Reading", "Individual variability in sleep needs is:", ["More important than previously thought", "Insignificant", "Uniform across populations", "Discredited by recent research"], "More important than previously thought", 60, "P3"),
+            createQ(44, "B", "Reading", "The author's use of \"speculative\" regarding long-term consequences indicates:", ["Definitive proof exists", "The hypothesis is disproven", "The claim requires further investigation", "The research is unreliable"], "The claim requires further investigation", 60, "P3"),
+            createQ(45, "B", "Reading", "The word \"appears\" in paragraph 2 functions as:", ["A strong certainty marker", "An adverb of frequency", "A hedging device expressing probability", "A definitive conclusion"], "A hedging device expressing probability", 60, "P3"),
+
+            // --- SECTION C: Hedging & Tone ---
+            createQ(46, "C", "Hedging", "\"The preliminary data tentatively support the hypothesis, though replication is needed.\" The underlined word (tentatively) is an example of:", ["Modal verb", "Modal adverb", "Lexical verb", "Modal noun"], "Modal adverb", 50),
+            createQ(47, "C", "Hedging", "\"It is possible that the treatment could be effective in certain subsets of patients.\" How many hedging devices are present?", ["One", "Two", "Three", "Four"], "Three", 50),
+            createQ(48, "C", "Hedging", "\"The surgeon allegedly performed the procedure without proper consent.\" This indicates:", ["Strong evidentiary support", "Cautious reporting of unverified claims", "Definitive proof of misconduct", "Author certainty"], "Cautious reporting of unverified claims", 50),
+            createQ(49, "C", "Hedging", "Which sentence demonstrates the strongest claim?", ["The results may indicate a potential relationship.", "The results suggest a probable relationship.", "The results demonstrate a clear relationship.", "The results possibly show a relationship."], "The results demonstrate a clear relationship.", 50),
+            createQ(50, "C", "Hedging", "\"There is a likelihood that future studies will confirm these findings.\" \"Likelihood\" is classified as:", ["Modal adjective", "Modal noun", "Lexical verb", "Approximator"], "Modal noun", 50),
+            createQ(51, "C", "Tone", "\"While the media has celebrated this 'breakthrough,' a closer examination reveals significant methodological limitations...\" The author's tone is:", ["Skeptical and cautionary", "Optimistic and celebratory", "Neutral and detached", "Dismissive and contemptuous"], "Skeptical and cautionary", 50),
+            createQ(52, "C", "Tone", "\"These revolutionary findings will undoubtedly transform clinical practice and eliminate disease within a decade.\" This demonstrates:", ["Appropriate academic caution", "Excessive certainty and hyperbole", "Proper hedging techniques", "Objective scientific writing"], "Excessive certainty and hyperbole", 50),
+            createQ(53, "C", "Tone", "\"The data are interesting but require cautious interpretation given the small sample size.\" This reflects a tone of:", ["Cynicism", "Prudent skepticism", "Unquestioning acceptance", "Disinterest"], "Prudent skepticism", 50),
+            createQ(54, "C", "Hedging", "In academic medical writing, the use of hedging primarily serves to:", ["Confuse readers", "Demonstrate uncertainty", "Distinguish between established facts and tentative claims", "Obfuscate weak evidence"], "Distinguish between established facts and tentative claims", 50),
+            createQ(55, "C", "Hedging", "\"This probably represents the most significant advancement since the discovery of antibiotics.\" The hedging here allows the author to:", ["Avoid making any claim", "Express confidence while acknowledging room for alternative perspectives", "Prove their hypothesis definitively", "Contradict existing research"], "Express confidence while acknowledging room for alternative perspectives", 50),
+            createQ(56, "C", "Hedging", "Which revision best improves academic tone? Original: \"This proves our drug cures cancer.\"", ["This may suggest our drug might possibly help...", "These findings suggest the drug may be effective...", "This definitely proves our drug is a miracle cure...", "Cancer is cured by our drug."], "These findings suggest the drug may be effective...", 50),
+            createQ(57, "C", "Hedging", "The phrase \"It would seem reasonable to assume that...\" exemplifies:", ["Single hedging", "Double hedging", "Triple hedging", "No hedging"], "Triple hedging", 50),
+            createQ(58, "C", "Hedging", "A passage using \"generally,\" \"often,\" and \"typically\" demonstrates:", ["Absolute language", "Unnecessary vagueness", "Appropriate frequency approximators", "Definitive conclusions"], "Appropriate frequency approximators", 50),
+            createQ(59, "C", "Tone", "The tone of a literature review that states \"Smith (2023) claims X, but Jones (2024) disputes this interpretation\" is:", ["Biased toward Smith", "Biased toward Jones", "Objective, presenting scholarly debate", "Unprofessionally confrontational"], "Objective, presenting scholarly debate", 50),
+            createQ(60, "C", "Hedging", "In the sentence \"The mechanism is unclear but may involve neurotransmitter dysregulation,\" the author:", ["Makes a definitive statement", "Avoids speculation entirely", "Proposes a tentative explanation appropriate for uncertain evidence", "Contradicts established science"], "Proposes a tentative explanation appropriate for uncertain evidence", 50),
+
+            // --- SECTION D: Idioms & Communication ---
+            createQ(61, "D", "Idioms", "The attending physician told the medical student that his hunch about the diagnosis was just a _______ and needed objective testing.", ["clean bill of health", "gut feeling", "second wind", "bitter pill to swallow"], "gut feeling", 45),
+            createQ(62, "D", "Idioms", "After a difficult post-operative period, the patient finally turned the corner and is now _______.", ["going under the knife", "on the mend", "at death's door", "under the weather"], "on the mend", 45),
+            createQ(63, "D", "Idioms", "Losing the research grant after months of work was _______ for the principal investigator.", ["just what the doctor ordered", "a bitter pill to swallow", "a clean bill of health", "on the back burner"], "a bitter pill to swallow", 45),
+            createQ(64, "D", "Idioms", "The nurse was _______ after working three consecutive night shifts and needed rest.", ["on top of the world", "on the mend", "under the weather", "back on her feet"], "under the weather", 45), 
+            createQ(65, "D", "Idioms", "The hospital's new electronic records system was _______ for improving efficiency.", ["a bitter pill to swallow", "just what the doctor ordered", "at death's door", "taking to its bed"], "just what the doctor ordered", 45),
+            createQ(66, "D", "Comm", "A patient is anxious about an upcoming procedure. Which response best combines empathy with appropriate hedging?", ["You will definitely be fine. There's zero risk.", "Most patients tolerate this procedure well, though complications can occasionally occur.", "I cannot discuss potential risks.", "You're probably going to have serious complications."], "Most patients tolerate this procedure well, though complications can occasionally occur.", 45),
+            createQ(67, "D", "Comm", "When breaking bad news, a physician should:", ["Use absolute certainty to prevent anxiety", "Avoid hedging to appear confident", "Combine clear information with compassionate, appropriately hedged language", "Provide only statistical data"], "Combine clear information with compassionate, appropriately hedged language", 45),
+            createQ(68, "D", "Comm", "In a consultation: \"The test results are _______ concerning. We _______ need to run additional studies.\"", ["definitely / will certainly", "somewhat / may", "not at all / must not", "extremely / will without question"], "somewhat / may", 45),
+            createQ(69, "D", "Comm", "Which phrase demonstrates professional courtesy in a multidisciplinary team meeting?", ["My diagnosis is obviously correct.", "I would suggest we consider alternative interpretations of these findings.", "Your opinion is irrelevant.", "This is clearly not worth discussing."], "I would suggest we consider alternative interpretations of these findings.", 45),
+            createQ(70, "D", "Comm", "When documenting uncertain findings, the most appropriate language is:", ["The patient definitely has cancer.", "Imaging reveals a suspicious mass; biopsy recommended to rule out malignancy.", "Maybe it's something bad.", "I have no idea what's wrong."], "Imaging reveals a suspicious mass; biopsy recommended to rule out malignancy.", 45),
+            createQ(71, "D", "Comm", "A patient asks about a controversial treatment they read about online. The best response uses:", ["That definitely doesn't work.", "Current evidence suggests limited efficacy, though research is ongoing.", "You should believe everything online.", "All alternative treatments are scams."], "Current evidence suggests limited efficacy, though research is ongoing.", 45),
+            createQ(72, "D", "Comm", "In a discharge summary: \"The patient has _______ recovered and is _______ to resume normal activities.\"", ["definitely / certainly able", "almost / probably able", "completely / maybe", "not / unlikely"], "almost / probably able", 45) 
+        ];
+
+        function ExamPaper() {
+            // --- STATE ---
+            const [hasStarted, setHasStarted] = useState(false);
+            const [isFinished, setIsFinished] = useState(false);
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { [questionId]: "Option Text" }
+            const [globalTimeLeft, setGlobalTimeLeft] = useState(TOTAL_exam_TIME_MINUTES * 60);
+            const [questionTimeLeft, setQuestionTimeLeft] = useState(0);
+            
+            const currentQ = QUESTIONS[currentQIndex];
+
+            // --- TIMERS ---
+
+            // Global Timer
+            useEffect(() => {
+                if (!hasStarted || isFinished) return;
+                const interval = setInterval(() => {
+                setGlobalTimeLeft((prev) => {
+                    if (prev <= 1) {
+                    finishExam();
+                    return 0;
+                    }
+                    return prev - 1;
+                });
+                }, 1000);
+                return () => clearInterval(interval);
+            }, [hasStarted, isFinished]);
+
+            // Question Timer
+            useEffect(() => {
+                if (!hasStarted || isFinished) return;
+                
+                // Reset timer when question changes
+                setQuestionTimeLeft(currentQ.time);
+
+                const interval = setInterval(() => {
+                setQuestionTimeLeft((prev) => {
+                    if (prev <= 1) {
+                    // Time for this question is up!
+                    handleNextQuestion(true); // true = forced
+                    return 0;
+                    }
+                    return prev - 1;
+                });
+                }, 1000);
+                return () => clearInterval(interval);
+            }, [currentQIndex, hasStarted, isFinished]);
+
+            // --- HANDLERS ---
+
+            const handleStart = () => {
+                setHasStarted(true);
+                setGlobalTimeLeft(TOTAL_exam_TIME_MINUTES * 60);
+            };
+
+            const handleAnswer = (option) => {
+                setAnswers(prev => ({ ...prev, [currentQ.id]: option }));
+            };
+
+            const handleNextQuestion = (forced = false) => {
+                if (currentQIndex < QUESTIONS.length - 1) {
+                setCurrentQIndex(prev => prev + 1);
+                } else {
+                finishExam();
+                }
+            };
+
+            const finishExam = () => {
+                setIsFinished(true);
+            };
+
+            const calculateScore = () => {
+                let score = 0;
+                let sectionScores = { A: 0, B: 0, C: 0, D: 0 };
+                let sectionTotals = { A: 0, B: 0, C: 0, D: 0 };
+
+                QUESTIONS.forEach(q => {
+                sectionTotals[q.section]++;
+                if (answers[q.id] === q.answer) {
+                    score++;
+                    sectionScores[q.section]++;
+                }
+                });
+
+                return { total: score, sectionScores, sectionTotals };
+            };
+
+            const generateReport = () => {
+                const { total, sectionScores, sectionTotals } = calculateScore();
+                const percentage = ((total / QUESTIONS.length) * 100).toFixed(1);
+
+                const getFeedback = (sec) => {
+                const p = (sectionScores[sec] / sectionTotals[sec]) * 100;
+                if (p > 80) return "Excellent command of these concepts.";
+                if (p > 50) return "Good understanding, but review nuanced cases.";
+                return "Critical area for improvement. Review fundamental rules.";
+                };
+
+                let reportContent = `
+                <html>
+                <head>
+                    <style>
+                    body { font-family: 'Times New Roman', serif; line-height: 1.6; color: #333; }
+                    h1 { color: #1e3a8a; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; }
+                    h2 { color: #047857; margin-top: 20px; }
+                    .score { font-size: 24px; font-weight: bold; color: #b91c1c; }
+                    .section { margin-bottom: 15px; padding: 10px; background: #f3f4f6; }
+                    </style>
+                </head>
+                <body>
+                    <h1>CMU Medical Entrance Examination - Grading Report</h1>
+                    <p><strong>Candidate ID:</strong> ${Math.floor(Math.random() * 100000)}</p>
+                    <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+                    
+                    <h2>Overall Performance</h2>
+                    <p class="score">Total Score: ${total} / ${QUESTIONS.length} (${percentage}%)</p>
+                    
+                    <h2>Detailed Section Analysis</h2>
+                    
+                    <div class="section">
+                    <h3>${SECTIONS.A.title}</h3>
+                    <p>Score: ${sectionScores.A}/${sectionTotals.A}</p>
+                    <p>Feedback: ${getFeedback('A')}</p>
+                    </div>
+
+                    <div class="section">
+                    <h3>${SECTIONS.B.title}</h3>
+                    <p>Score: ${sectionScores.B}/${sectionTotals.B}</p>
+                    <p>Feedback: ${getFeedback('B')}</p>
+                    </div>
+
+                    <div class="section">
+                    <h3>${SECTIONS.C.title}</h3>
+                    <p>Score: ${sectionScores.C}/${sectionTotals.C}</p>
+                    <p>Feedback: ${getFeedback('C')}</p>
+                    </div>
+
+                    <div class="section">
+                    <h3>${SECTIONS.D.title}</h3>
+                    <p>Score: ${sectionScores.D}/${sectionTotals.D}</p>
+                    <p>Feedback: ${getFeedback('D')}</p>
+                    </div>
+
+                    <h2>Recommended Actions</h2>
+                    <ul>
+                    <li>Review specific mock exam questions missed.</li>
+                    <li>Focus on "Hedging" in medical contexts if Section C was weak.</li>
+                    <li>Practice reading comprehension with strict time limits.</li>
+                    </ul>
+                </body>
+                </html>
+                `;
+
+                const blob = new Blob([reportContent], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'CMU_Exam_Grading_Report.doc';
+                link.click();
+                URL.revokeObjectURL(url);
+            };
+
+            // --- FORMATTING HELPERS ---
+            const formatTime = (seconds) => {
+                const m = Math.floor(seconds / 60);
+                const s = seconds % 60;
+                return `${m}:${s < 10 ? '0' : ''}${s}`;
+            };
+
+            // --- RENDERERS ---
+
+            if (!hasStarted) {
+                return (
+                <div className="min-h-screen bg-slate-50 font-serif flex items-center justify-center p-4">
+                    <div className="max-w-3xl w-full bg-white shadow-2xl rounded-sm overflow-hidden border-t-8 border-blue-900">
+                    <div className="p-12 text-center">
+                        <div className="flex justify-center mb-6">
+                        <IconShield className="w-20 h-20 text-blue-900" />
+                        </div>
+                        <h1 className="text-4xl font-bold text-gray-900 mb-2">CMU Medical Entrance Examination</h1>
+                        <h2 className="text-2xl text-gray-600 mb-8 italic">English Proficiency Test (Mock Paper)</h2>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10 text-left">
+                        <div className="bg-blue-50 p-4 rounded border border-blue-100">
+                            <div className="flex items-center gap-2 mb-2"><IconClock /><h3 className="font-bold text-blue-900">Strict Timing</h3></div>
+                            <p className="text-sm text-blue-800">60 Minutes total. Auto-advance per question.</p>
+                        </div>
+                        <div className="bg-emerald-50 p-4 rounded border border-emerald-100">
+                            <div className="flex items-center gap-2 mb-2"><IconBrain className="w-6 h-6 text-emerald-700" /><h3 className="font-bold text-emerald-900">Adaptive UI</h3></div>
+                            <p className="text-sm text-emerald-800">Passages & visuals displayed alongside questions.</p>
+                        </div>
+                        <div className="bg-purple-50 p-4 rounded border border-purple-100">
+                            <div className="flex items-center gap-2 mb-2"><IconAlertCircle /><h3 className="font-bold text-purple-900">No Returns</h3></div>
+                            <p className="text-sm text-purple-800">You cannot return to previous questions. Think carefully.</p>
+                        </div>
+                        </div>
+
+                        <button 
+                        onClick={handleStart}
+                        className="bg-blue-900 hover:bg-blue-800 text-white text-xl font-bold py-4 px-12 rounded-sm shadow-lg transition-transform transform hover:scale-105"
+                        >
+                        Start Examination
+                        </button>
+                    </div>
+                    </div>
+                </div>
+                );
+            }
+
+            if (isFinished) {
+                const { total, sectionScores, sectionTotals } = calculateScore();
+                const percentage = Math.round((total / QUESTIONS.length) * 100);
+
+                return (
+                <div className="min-h-screen bg-slate-100 font-serif py-12 px-4">
+                    <div className="max-w-4xl mx-auto bg-white shadow-2xl rounded-sm overflow-hidden border-t-8 border-emerald-600">
+                    <div className="p-8 text-center bg-slate-50 border-b border-slate-200">
+                        <IconCheckCircle className="w-16 h-16 text-emerald-600 mx-auto mb-4" />
+                        <h1 className="text-3xl font-bold text-gray-900">Examination Submitted</h1>
+                        <p className="text-gray-600">Your responses have been recorded.</p>
+                    </div>
+
+                    <div className="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                        <h2 className="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Performance Overview</h2>
+                        <div className="flex items-center justify-center p-6 bg-emerald-50 rounded-lg mb-6">
+                            <div className="text-center">
+                            <span className="block text-5xl font-bold text-emerald-700">{percentage}%</span>
+                            <span className="text-emerald-900 text-sm">Overall Score ({total}/{QUESTIONS.length})</span>
+                            </div>
+                        </div>
+                        
+                        <div className="space-y-4">
+                            {Object.keys(SECTIONS).map(sec => (
+                            <div key={sec}>
+                                <div className="flex justify-between text-sm font-bold text-gray-700 mb-1">
+                                <span>{SECTIONS[sec].title}</span>
+                                <span>{Math.round((sectionScores[sec]/sectionTotals[sec])*100)}%</span>
+                                </div>
+                                <div className="w-full bg-gray-200 rounded-full h-2.5">
+                                <div 
+                                    className={`h-2.5 rounded-full ${sectionScores[sec]/sectionTotals[sec] > 0.7 ? 'bg-emerald-600' : 'bg-amber-500'}`} 
+                                    style={{ width: `${(sectionScores[sec]/sectionTotals[sec])*100}%` }}
+                                ></div>
+                                </div>
+                            </div>
+                            ))}
+                        </div>
+                        </div>
+
+                        <div>
+                        <h2 className="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Analysis Report</h2>
+                        <div className="space-y-4 text-sm text-gray-700">
+                            <div className="p-4 bg-blue-50 border-l-4 border-blue-600">
+                            <h3 className="font-bold text-blue-900">Strengths</h3>
+                            <ul className="list-disc ml-5 mt-2">
+                                {Object.keys(SECTIONS).filter(s => (sectionScores[s]/sectionTotals[s]) > 0.75).map(s => (
+                                <li key={s}>{SECTIONS[s].title.split(':')[1]}</li>
+                                ))}
+                                {Object.keys(SECTIONS).every(s => (sectionScores[s]/sectionTotals[s]) <= 0.75) && <li>No specific strengths identified.</li>}
+                            </ul>
+                            </div>
+
+                            <div className="p-4 bg-red-50 border-l-4 border-red-500">
+                            <h3 className="font-bold text-red-900">Weaknesses</h3>
+                            <ul className="list-disc ml-5 mt-2">
+                                {Object.keys(SECTIONS).filter(s => (sectionScores[s]/sectionTotals[s]) < 0.6).map(s => (
+                                <li key={s}>{SECTIONS[s].title.split(':')[1]}</li>
+                                ))}
+                                {Object.keys(SECTIONS).every(s => (sectionScores[s]/sectionTotals[s]) >= 0.6) && <li>No major weaknesses found.</li>}
+                            </ul>
+                            </div>
+
+                            <button 
+                            onClick={generateReport}
+                            className="w-full mt-6 bg-gray-800 hover:bg-gray-700 text-white font-bold py-3 px-4 rounded flex items-center justify-center gap-2 transition"
+                            >
+                            <IconDownload size={18} /> Download Full Grading Report (.doc)
+                            </button>
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+                );
+            }
+
+            // --- MAIN EXAM UI ---
+
+            const passage = currentQ.passageId ? PASSAGES[currentQ.passageId] : null;
+
+            return (
+                <div className="min-h-screen bg-gray-100 font-serif flex flex-col">
+                {/* Header Bar */}
+                <header className="bg-white shadow-md border-b-4 border-blue-900 sticky top-0 z-50">
+                    <div className="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+                    <div className="flex items-center gap-4">
+                        <div className="bg-blue-900 text-white px-3 py-1 font-bold rounded text-sm">Q{currentQIndex + 1}/{QUESTIONS.length}</div>
+                        <h2 className={`font-bold hidden md:block ${SECTIONS[currentQ.section].color}`}>{SECTIONS[currentQ.section].title}</h2>
+                    </div>
+                    
+                    <div className="flex items-center gap-6">
+                        {/* Global Timer */}
+                        <div className="flex items-center gap-2 bg-gray-100 px-4 py-2 rounded-full border border-gray-300">
+                            <span className="text-xs font-bold uppercase text-gray-500">Total Time</span>
+                            <span className={`font-mono text-xl font-bold ${globalTimeLeft < 300 ? 'text-red-600 animate-pulse' : 'text-gray-800'}`}>
+                                {formatTime(globalTimeLeft)}
+                            </span>
+                        </div>
+
+                        {/* Question Timer */}
+                        <div className="flex flex-col items-center w-16">
+                            <div className="relative w-12 h-12 flex items-center justify-center">
+                                <svg className="absolute w-full h-full transform -rotate-90">
+                                <circle cx="24" cy="24" r="20" stroke="#e5e7eb" strokeWidth="4" fill="none" />
+                                <circle 
+                                cx="24" cy="24" r="20" 
+                                stroke={questionTimeLeft < 10 ? '#ef4444' : '#3b82f6'} 
+                                strokeWidth="4" fill="none" 
+                                strokeDasharray="126" 
+                                strokeDashoffset={126 - (126 * questionTimeLeft) / currentQ.time} 
+                                className="transition-all duration-1000 ease-linear"
+                                />
+                                </svg>
+                                <span className="text-sm font-bold">{questionTimeLeft}</span>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+                </header>
+
+                {/* Main Content Area */}
+                <main className="flex-grow flex justify-center p-4 md:p-8">
+                    <div className={`w-full max-w-7xl bg-white shadow-xl rounded-sm overflow-hidden flex flex-col md:flex-row min-h-[600px] ${passage ? '' : 'max-w-4xl'}`}>
+                    
+                    {/* Left Panel: Passage (Only if applicable) */}
+                    {passage && (
+                        <div className="w-full md:w-1/2 bg-slate-50 border-r border-gray-200 p-8 overflow-y-auto max-h-[80vh] md:max-h-none passage-scroll">
+                        <div className="sticky top-0 bg-slate-50 pb-4 border-b mb-4 z-10">
+                            <h3 className="text-xl font-bold text-gray-800 mb-1 flex items-center gap-2">
+                            <IconFileText size={20} /> Reading Passage
+                            </h3>
+                            <h4 className="text-md text-emerald-700 font-bold">{passage.title}</h4>
+                        </div>
+                        
+                        <div className="prose prose-sm max-w-none text-gray-700 text-justify leading-relaxed whitespace-pre-wrap">
+                            {passage.content}
+                        </div>
+
+                        {/* Visuals Area */}
+                        <div className="mt-8 border-t pt-4">
+                            <div className="flex items-center gap-2 mb-2 text-gray-500 text-xs uppercase tracking-wider font-bold">
+                            <IconActivity size={14} /> Data Visualization
+                            </div>
+                            {passage.visual}
+                        </div>
+                        </div>
+                    )}
+
+                    {/* Right Panel: Question */}
+                    <div className={`w-full ${passage ? 'md:w-1/2' : ''} p-8 flex flex-col relative`}>
+                        
+                        <div className="flex-grow">
+                        <span className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 block">Question {currentQIndex + 1}</span>
+                        <h3 className="text-2xl font-bold text-gray-900 mb-8 leading-snug">{currentQ.text}</h3>
+
+                        <div className="space-y-4">
+                            {currentQ.options.map((option, idx) => (
+                            <button
+                                key={idx}
+                                onClick={() => handleAnswer(option)}
+                                className={`w-full text-left p-5 rounded border-2 transition-all duration-200 flex items-center group
+                                ${answers[currentQ.id] === option 
+                                    ? 'border-blue-600 bg-blue-50 shadow-md' 
+                                    : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
+                                }`}
+                            >
+                                <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center mr-4 font-bold text-sm
+                                ${answers[currentQ.id] === option ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 text-gray-400 group-hover:border-blue-400'}`}>
+                                {String.fromCharCode(65 + idx)}
+                                </div>
+                                <span className="text-lg text-gray-800">{option}</span>
+                            </button>
+                            ))}
+                        </div>
+                        </div>
+
+                        <div className="mt-8 pt-6 border-t border-gray-100 flex justify-between items-center">
+                        <div className="text-sm text-gray-400 italic">
+                            {answers[currentQ.id] ? "Answer selected" : "Please select an answer"}
+                        </div>
+                        
+                        <button
+                            onClick={() => handleNextQuestion(false)}
+                            className="flex items-center gap-2 bg-gray-900 hover:bg-gray-800 text-white px-8 py-3 rounded font-bold shadow-lg transition-all active:scale-95"
+                        >
+                            {currentQIndex === QUESTIONS.length - 1 ? "Submit Exam" : "Next Question"}
+                            <IconChevronRight size={18} />
+                        </button>
+                        </div>
+
+                    </div>
+                    </div>
+                </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<ExamPaper />);
+    </script>
+</body>
+</html>
